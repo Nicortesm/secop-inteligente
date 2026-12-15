@@ -1,0 +1,1 @@
+{"name":"secop-inteligente","version":"0.1.0","private":true,"license":"MIT","type":"module","engines":{"node":">=24"},"scripts":{"start":"node build.js && node local.js","test":"node --test test.js","test:live":"node build.js && node test-live.js","build":"node build.js"}}

@@ -1,0 +1,85 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SECOP Inteligente</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#162c40;font:1rem/1.5 system-ui}header,main{max-width:1190px;margin:auto;padding:0 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-block:22px}b.logo{font-size:19px;letter-spacing:-.7px}.logo i{display:inline-block;width:24px;height:21px;background:linear-gradient(#ffcc39 50%,#326acb 50% 75%,#ee5b58 75%);border-radius:5px;vertical-align:-3px;margin-right:8px}a{color:#07675e;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}.wrap{max-width:1190px;margin:auto;padding:0 4%}section{background:#102d40;color:white;padding:36px 0 32px;background-image:radial-gradient(ellipse at top right,#16575b,transparent 60%)}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.6px;margin:0 0 15px}small{color:#637782}section small{color:#91e3ca;letter-spacing:2px;font-weight:700}input,button,select{font:inherit;border:1px solid #d5dfe4;padding:11px 14px;border-radius:8px;background:white;color:#173749;min-width:0}button,summary,select{cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.45;cursor:default}#q{flex:1;padding:16px}.go{background:#72edc3;border:none;padding:17px 28px;font-weight:700}summary{margin-top:16px}#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(194px,1fr));gap:14px;margin:18px 0}label{font-size:.875rem}label input{display:block;width:100%;margin-top:5px}h2{letter-spacing:-.6px}article,aside{background:white;border:1px solid #dfe6e9;border-radius:12px;padding:20px 24px;margin-bottom:12px;overflow-wrap:anywhere}article p{margin:10px 0}article strong{font-size:19px}em{color:#07675e;background:#def5ed;font-size:12px;padding:4px 10px;border-radius:5px;font-style:normal}.bar{height:7px;border-radius:6px;background:#1ca487;margin:5px 0 9px}nav{margin-bottom:40px}footer{padding:20px 0;color:#566878}#status{margin-bottom:15px}#active{color:#abefdb;font-size:13px}details button{padding:7px 12px}.examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.examples button{font-size:.875rem;padding:7px 11px;color:#d8fbef;background:#174455;border:1px solid #507785}.examples button:hover{background:#286175}.chip{display:inline-block;color:#d9fff2;background:#174455;border:1px solid #507785;border-radius:999px;padding:4px 10px;margin:6px 6px 0 0}.notice{background:#fff5dd;border:1px solid #e1c77e;border-radius:8px;padding:10px 13px;color:#514018;margin-top:12px}.value{display:grid;gap:1px}.hint{font-size:.875rem;color:#c1dfdf;margin:0 0 12px}#active:not(:empty){margin-top:10px}@media(max-width:600px){#q{width:100%;flex:auto}.go{width:100%}article{padding:16px}h2{margin-bottom:0}.row{gap:8px}}
+</style>
+<header><b class="logo"><i></i>SECOP Inteligente</b><a id="source" href="https://www.datos.gov.co/d/p6dx-8zbt" target="_blank" rel="noopener">Datos Abiertos</a></header>
+<section><div class="wrap"><small>COLOMBIA · SECOP II</small><h1>Explora la contratación pública</h1>
+<p class="hint">Escribe lo que buscas. Verás los filtros aplicados antes de revisar los resultados.</p>
+<form id="form"><div class="row"><input id="q" maxlength="220" aria-label="Consulta en lenguaje natural" name="consulta" placeholder="Ej. Contratos más costosos de 2025"><button class="go">Buscar</button></div>
+<div class="examples" aria-label="Ejemplos de búsqueda"><button type="button">Contratos más costosos de 2025</button><button type="button">Contratos de 2025 en Antioquia sobre transporte escolar</button><button type="button">Procesos sobre café de abril de 2025</button></div>
+<details><summary>Filtros avanzados</summary><div id="filters"></div><button type="reset">Limpiar filtros</button></details>
+<div id="active" aria-live="polite"></div></form></div></section>
+<main><div class="row"><h2 id="heading">Procesos publicados</h2><div class="row"><select aria-label="Orden" id="order"><option value="fecha">Más recientes</option><option value="precio">Mayor valor</option><option value="precio_asc">Menor valor</option></select><button id="csv" disabled>Descargar CSV de esta página</button></div></div>
+<div id="status" role="status"></div><aside hidden id="chart"></aside><div id="list"></div><nav><button id="prev">Anterior</button><span id="page"></span><button id="next">Siguiente</button></nav>
+<footer>Consulta independiente de SECOP II · El orden elegido excluye registros sin ese dato. Los contratos se ordenan por el monto reportado por las entidades en SECOP II. Ese dato puede contener errores y no equivale a pagos ni sustituye el valor del contrato firmado. Para procesos se muestra el precio base. Las búsquedas distinguen tildes. La actualización depende de Datos Abiertos. Las consultas se envían al portal oficial; evita ingresar información reservada.</footer></main>
+<script>
+/* SEARCH_LANGUAGE */
+const el=id=>document.getElementById(id),node=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e}
+for(let [k,l] of Object.entries({entidad:'Entidad',departamento:'Departamento de la entidad',proveedor:'Proveedor adjudicado',nit:'NIT exacto del proveedor',modalidad:'Modalidad',id:'ID exacto del proceso',minimo:'Precio base mínimo (COP)',desde:'Publicado desde',hasta:'Publicado hasta'})){
+let a=node('label',l),i=document.createElement('input');i.name=k;i.type=k==='minimo'?'number':['desde','hasta'].includes(k)?'date':'text';i.min='0';i.maxLength=100;a.append(i);el('filters').append(a)}
+let rows=[],offset=0,params={},seq=0
+const money=v=>v==null?'Sin valor registrado':new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(v)
+function row(...items){let d=document.createElement('div');d.className='row';d.append(...items);return d}
+function link(url,label){let a=node('a',label);a.href=url;a.target='_blank';a.rel='noopener';return a}
+function show(r){
+let d=document.createElement('article'),u=r.urlproceso?.url||r.urlproceso
+d.append(row(node('b',r.entidad||'Sin entidad'),node('em',r.estado_del_procedimiento||'Sin estado')),node('small',[(r.fecha_de_firma||r.fecha_de_publicacion_del)?.slice(0,10),r.departamento_entidad,r.modalidad_de_contratacion].filter(Boolean).join(' · ')),node('p',r.descripci_n_del_procedimiento||'Sin descripción'))
+if(r.fecha_de_firma&&r.id_del_proceso)d.append(node('small','ID del contrato: '+r.id_del_proceso));
+if(r.nombre_del_proveedor&& !/^no (definido|adjudicado)/i.test(r.nombre_del_proveedor))d.append(node('small','Proveedor registrado · '+r.nombre_del_proveedor))
+let v=node('div','');v.className='value';v.append(node('small',r.fecha_de_firma?'Valor reportado en SECOP II':'Precio base reportado'),node('strong',money(r.valor_del_contrato??r.precio_base)));
+d.append(row(v,/^https:\/\/([a-z0-9-]+\.)*gov\.co\//i.test(u)?link(u,r.fecha_de_firma?'Ver proceso asociado':(r.id_del_proceso||'Ver proceso')):node('small',r.id_del_proceso||'')));
+if(r.verificacion){
+ const n=node('div','');n.className='notice';
+ if(r.verificacion==='diferencia_con_precio_base'){
+  n.append(node('b','Diferencia con el proceso asociado'),node('div','El conjunto de procesos reporta un precio base de '+money(r.precio_base_proceso_referencia)+'. Ese precio base no confirma el valor firmado. Contrasta las cifras en el expediente.'));
+ }else{
+  n.append(node('b','Monto alto: verifica en el expediente'),node('div','La alerta se activa desde COP 1 billón. No indica por sí sola que el valor sea incorrecto.'));
+ }
+ if(/^https:\/\/([a-z0-9-]+\.)*gov\.co\//i.test(u))n.append(link(u,'Verificar en expediente'));
+ d.append(n);
+}
+el('list').append(d)}
+async function load(n){
+let me=++seq;offset=n;rows=[];el('list').replaceChildren();el('chart').hidden=true;el('page').textContent='';for(let k of ['csv','next','prev'])el(k).disabled=true
+const contracts=params.tipo==='contratos'; showFilters();
+el('heading').textContent=contracts?'Contratos firmados':'Procesos publicados';
+el('source').href=contracts?'https://www.datos.gov.co/d/jbjy-vk9h':'https://www.datos.gov.co/d/p6dx-8zbt';
+el('status').textContent='Consultando Datos Abiertos…'
+try{
+let d=await requestData({...params,offset:n,orden:el('order').value})
+if(me!==seq)return
+if(d.error)throw Error(d.error)
+if(!Array.isArray(d.filas))throw Error('No se pudieron cargar los registros.');rows=d.filas;rows.forEach(show)
+el('status').replaceChildren(rows.length?'Registros '+(n+1)+'–'+(n+rows.length)+' · ':'Sin coincidencias. Revisa las tildes y los filtros. ',link(d.consulta,'Ver consulta oficial'))
+el('prev').disabled=!n;el('next').disabled=!d.siguiente||n>=100000;el('csv').disabled=!rows.length;el('page').textContent='Página '+(1+n/20)
+if(rows.length){let counts=new Map;for(let r of rows)counts.set(r.entidad,(counts.get(r.entidad)||0)+1)
+let a=el('chart');a.hidden=false;a.replaceChildren(node('b','Entidades con más registros en esta página'))
+for(let [name,v] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,3)){let bar=document.createElement('div');bar.className='bar';bar.style.width=v/rows.length*100+'%';a.append(row(node('small',name),node('b',v)),bar)}}
+}catch(e){if(me===seq){el('status').textContent=e.message+' Vuelve a intentar la búsqueda.';el('prev').disabled=!n}}}
+async function requestData(p){return (await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)})).json()}
+function showFilters(){
+const box=el('active');box.replaceChildren();
+if(!el('q').value.trim()&&!Object.keys(params).length&&el('order').value==='fecha')return;
+const labels={texto:'Descripción',entidad:'Entidad',departamento:'Departamento',proveedor:'Proveedor',nit:'NIT',modalidad:'Modalidad',id:'ID',minimo:'Monto mínimo'};
+const contract=params.tipo==='contratos',order=el('order').value;
+const chips=[contract?'Contratos firmados':'Procesos publicados',order==='fecha'?'Más recientes':(contract?'Valor reportado':'Precio base')+(order==='precio'?' · mayor a menor':' · menor a mayor')];
+if(params.desde||params.hasta)chips.push((contract?'Firma: ':'Publicación: ')+(params.desde&&params.hasta?params.desde+' a '+params.hasta:params.desde?'desde '+params.desde:'hasta '+params.hasta));
+for(const [key,label] of Object.entries(labels))if(params[key]!=null)chips.push(label+': '+(key==='minimo'?money(params[key]):params[key]));
+box.append(...chips.map(c=>{const e=node('span',c);e.className='chip';return e}));
+}
+el('form').onsubmit=e=>{
+ e.preventDefault();
+ try{
+ const values=Object.fromEntries([...new FormData(e.target)].filter(([,v])=>v));
+ const interpreted=interpret(values.consulta||'');delete values.consulta;
+ if(values.minimo)values.minimo=Number(values.minimo);
+ const {orden,...filters}=interpreted;
+ params={...filters,...values};el('order').value=orden||'fecha';load(0);
+ }catch(e){el('status').textContent=e.message}
+};
+for(const btn of document.querySelectorAll('.examples button'))btn.onclick=()=>{el('form').reset();el('q').value=btn.textContent;el('form').requestSubmit()};
+el('form').onreset=()=>{queueMicrotask(()=>{if(el('q').value)return;params={};el('order').value='fecha';load(0)})};
+el('order').onchange=()=>load(0);el('next').onclick=()=>load(offset+20);el('prev').onclick=()=>load(offset-20)
+el('csv').onclick=()=>{let keys=[...new Set(rows.flatMap(Object.keys))],quote=x=>'"'+String(x?.url??x??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"',url=URL.createObjectURL(new Blob(['\ufeff'+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='SECOP-'+(offset/20+1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+load(0)
+</script></html>
